@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>天崩開局：王妃整頓賤人者</title>
+<meta name="claude:search" content="古風宅鬥復仇的 2D 小遊戲。玩家可切換操控府邸中任何一個角色（雲初、謝景玉、謝禾櫻、楚翊等）在庭院走動，角色相遇時用類似 LINE 的對話框打字交談，對方由 AI 扮演並以男聲或女聲語音唸出。俯視像素風，類似角色扮演與互動小說。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4ece0;--card:#fffdf9;--ink:#2b2220;--mute:#7a6a62;--red:#a8322d;--line:#e2d4c0;--me:#06c755;--them:#fff;--chatbg:#e9dfd0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1514;--card:#271d1b;--ink:#f1e6da;--mute:#b3a094;--red:#e0675f;--line:#43332f;--them:#3a2d2a;--chatbg:#211917;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1c1514;--card:#271d1b;--ink:#f1e6da;--mute:#b3a094;--red:#e0675f;--line:#43332f;--them:#3a2d2a;--chatbg:#211917;color-scheme:dark}
+html,body{height:100%;margin:0}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans TC",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+#top{flex:1 1 52%;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;background:#2a1f1c}
+canvas{max-width:100%;max-height:100%;aspect-ratio:16/9;image-rendering:pixelated;touch-action:none}
+#hud{position:absolute;left:6px;top:6px;right:6px;display:flex;gap:6px;flex-wrap:wrap;font-size:11px;pointer-events:none}
+#hud span{background:rgba(0,0,0,.55);color:#fff;border-radius:10px;padding:1px 8px}
+#pad{position:absolute;right:8px;bottom:8px;display:grid;grid-template:repeat(3,38px)/repeat(3,38px);gap:2px}
+#pad button{background:rgba(0,0,0,.45);color:#fff;border:0;border-radius:8px;font-size:16px;padding:0;touch-action:none}
+#sel{display:flex;gap:6px;padding:6px 8px;background:var(--card);border-top:2px solid var(--line);overflow-x:auto;align-items:center;font-size:12px}
+#sel b{color:var(--mute);font-weight:400;white-space:nowrap}
+#sel button{font:inherit;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:3px 11px;cursor:pointer;white-space:nowrap}
+#sel button.on{background:var(--red);color:#fff;border-color:var(--red)}
+#chat{flex:1 1 48%;min-height:0;display:flex;flex-direction:column;background:var(--chatbg)}
+#who{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 12px;background:var(--card);border-bottom:1px solid var(--line);font-size:13px}
+#who button{font:inherit;font-size:12px;border:1px solid var(--line);background:none;color:var(--ink);border-radius:12px;padding:2px 10px;cursor:pointer;white-space:nowrap}
+#msgs{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:78%;display:flex;flex-direction:column}
+.m small{color:var(--mute);font-size:11px;margin-bottom:2px}
+.m div{padding:7px 11px;border-radius:14px;background:var(--them);word-break:break-word;white-space:pre-wrap}
+.m.me{align-self:flex-end;align-items:flex-end}
+.m.me div{background:var(--me);color:#0b2a14}
+.m.sys{align-self:center;max-width:90%;color:var(--mute);font-size:12px;text-align:center}
+.m.sys div{background:none;padding:0}
+#bar{display:flex;gap:6px;padding:8px;background:var(--card);border-top:1px solid var(--line)}
+#bar input{flex:1;min-width:0;font:inherit;padding:9px 12px;border-radius:20px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+#bar button{font:inherit;border:0;background:var(--me);color:#0b2a14;border-radius:20px;padding:0 16px;cursor:pointer}
+#bar button:disabled,#bar input:disabled{opacity:.5}
+#cover{position:absolute;inset:0;background:rgba(20,12,10,.88);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;z-index:5}
+#cover[hidden]{display:none}
+#cover h1{margin:0;font-size:22px;color:#f0b8a8}
+#cover button{font:inherit;background:var(--red);color:#fff;border:0;border-radius:8px;padding:10px 28px;cursor:pointer}
+#aiModal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+#aiModal[hidden]{display:none}
+#aiBox{width:min(420px,100%);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+#aiBox h2{margin:0;font-size:17px}
+#aiBox label{font-size:13px;display:flex;flex-direction:column;gap:4px}
+#aiBox select,#aiBox input{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+#aiBox .row{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
+#aiBox button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:7px 14px;cursor:pointer}
+#aiBox button.pri{background:var(--red);color:#fff;border-color:var(--red)}
+#aiBox small{color:var(--mute);line-height:1.4}
+</style>
+</head>
+<body>
+<div id="top">
+  <canvas id="cv" width="640" height="360"></canvas>
+  <div id="hud"></div>
+  <div id="pad"><span></span><button data-k="up">▲</button><span></span><button data-k="left">◀</button><span></span><button data-k="right">▶</button><span></span><button data-k="down">▼</button><span></span></div>
+  <div id="cover">
+    <h1>天崩開局：王妃整頓賤人者</h1>
+    <div>每個角色都可以操控：點下方名字或直接點畫面上的人切換<br>方向鍵 / WASD 或右下按鈕走動<br>兩人靠近就能用文字對話，對方由 AI 扮演並出聲回覆（請開聲音）</div>
+    <button id="startBtn">踏入正院</button>
+  </div>
+</div>
+<div id="sel"><b>操控：</b></div>
+<div id="chat">
+  <div id="who"><span id="whoName"></span><span><button id="aiSet">⚙ AI 設定</button> <button id="vchk">🎙 語音檢查</button> <button id="vtog">🔊 語音開</button></span></div>
+  <div id="msgs"></div>
+  <div id="bar"><input id="inp" placeholder="輸入你想說的話⋯" disabled><button id="send" disabled>送出</button></div>
+</div>
+<div id="aiModal" hidden>
+  <div id="aiBox">
+    <h2>AI 連線設定</h2>
+    <label>對話模式
+      <select id="aiMode">
+        <option value="demo">示範模式（免金鑰／預設劇本）</option>
+        <option value="gemini">Google Gemini（需填金鑰）</option>
+        <option value="claude">Claude 內建（僅限 Claude 環境）</option>
+      </select>
+    </label>
+    <label id="gemKeyWrap">Gemini API Key
+      <input id="gemKey" type="password" placeholder="AIza...">
+    </label>
+    <label id="gemModelWrap">Gemini 模型名稱
+      <input id="gemModel" type="text" value="gemini-2.5-flash">
+    </label>
+    <small>金鑰只會存在你自己的瀏覽器（localStorage），不會上傳到其他伺服器。若連線失敗，該句會自動改用預設劇本，不會卡住遊戲。</small>
+    <div class="row">
+      <button id="aiClose">取消</button>
+      <button id="aiSave" class="pri">儲存設定</button>
+    </div>
+  </div>
+</div>
+<script>
+// 若要強制寫入公開金鑰（不建議，容易被盜用），可填在這裡：
+const EMBED_GEMINI_KEY = '';
+
+const $=id=>document.getElementById(id);
+const cv=$('cv'),g=cv.getContext('2d'),W=640,H=360;
+const CH=[
+ {id:'yun',name:'雲初',g:'f',vi:0,pitch:1.0,rate:1,x:300,y:290,col:'#a8322d',hair:'#111',p:'雲初：將門嫡女、謝府正室主母。前世傾盡嫁妝扶持謝景玉，悉心撫養三名「收養的繼子女」，除夕夜雲家被誣通敵滿門覆滅，她被謝景玉聯手次子謝世惟、女兒謝娉活埋，忠僕聽霜為護主慘死。歷經四次死亡循環，第四次重生回到雲家尚未出事的數月前，只有她記得這一切。表面端莊溫婉，實則清醒狠辣、絕不內耗，擅長以退為進、借刀殺人，利用敵人的貪婪與嫉妒讓他們自相殘殺。'},
+ {id:'ying',name:'謝禾櫻',g:'f',vi:1,pitch:1.6,rate:1.05,x:380,y:140,col:'#e8a0b4',hair:'#222',hi:'嫂嫂⋯咳咳⋯我只是頭有些暈，不是故意來擾嫂嫂的⋯',p:'謝禾櫻（本名何令瀅）：罪臣何家後人，其實是謝景玉寒門時期的結髮前妻，三個孩子的生母，對外卻是孀居寄居的「小姑子」，整日喊雲初「嫂嫂」。裝柔弱掉眼淚，實則心腸歹毒，一心盼著害死雲初後扶正。極度衝動護短，容易被雲初的「戲中戲」激怒而自曝醜態。最怕前妻身分曝光。'},
+ {id:'shuang',name:'聽霜',g:'f',vi:2,pitch:1.3,rate:1.08,x:130,y:120,col:'#4a8f7a',hair:'#222',hi:'主子！您說打誰，奴婢就掌誰的嘴！',p:'聽霜：雲初從雲家帶來的陪嫁大丫鬟，武藝與膽識兼備，對雲初絕對忠誠（前世為護主慘死），負責潛伏、傳遞密信、抓捕眼線與後台反殺，敢動手也敢講狠話。'},
+ {id:'yu',name:'聽雨',g:'f',vi:3,pitch:1.15,rate:.98,x:90,y:240,col:'#6a8fc0',hair:'#222',hi:'主子，奴婢這幾日一直想著怎麼替您分憂。',p:'聽雨：雲初另一名陪嫁丫鬟，幼時曾是官家小姐，家道中落被賣入雲府，心比天高不甘為奴，一心想爬上謝景玉的床當姨娘。表面恭順體貼、擅長打聽消息，暗中另有盤算，最終會背叛雲初，卻反被謝禾櫻滅口。'},
+ {id:'jing',name:'謝景玉',g:'m',vi:0,pitch:.9,rate:.95,x:480,y:210,col:'#3b5b8c',hair:'#111',hi:'雲初，你來得正好。家裡的用度，你可要多費心。',p:'謝景玉：寒門狀元出身的朝廷官員，偽君子渣夫。為攀附將門雲家另娶雲初，並把前妻何令瀅偽裝成妹妹養在府中，與她育有三子女。利益薰心、極度自私，口才好愛畫大餅；一旦利益受損或醜聞曝光，會毫不猶豫棄車保帥，甚至犧牲親生兒女與前妻自保。'},
+ {id:'shi',name:'謝世安',g:'m',vi:2,pitch:1.0,rate:1,x:430,y:305,col:'#5a7a5a',hair:'#111',hi:'母親，兒子給您請安。您這幾日辛苦了。',p:'謝世安：謝家長子，溫和正直、明辨是非、知恩圖報。知道謝禾櫻是自己的生母，但感念雲初多年教養之恩與給予的嫡子名分，極度反感生父與弟弟的陰險算計。若雲初給予信任與引導，他會站在她這邊，關鍵時刻甚至大義滅親。'},
+ {id:'wei',name:'謝世惟',g:'m',vi:3,pitch:1.05,rate:1.05,x:545,y:300,col:'#8a3b3b',hair:'#111',hi:'哼，母親今日怎麼有空到這兒來？',p:'謝世惟：謝家次子，暴躁自私、嫉妒心極強，頭號危險分子。打從心底厭惡雲初，想在軍中立功後聯手父親除掉她、讓生母謝禾櫻扶正；嫉妒兄長謝世安的才學，甚至不惜誣陷他科舉舞弊。最容易被激怒失控。'},
+ {id:'ping',name:'謝娉',g:'f',vi:4,pitch:1.5,rate:1.08,x:200,y:215,col:'#d98ac0',hair:'#222',hi:'母親！女兒正想找您呢，長公主的賞花宴，您會帶我去的吧？',p:'謝娉：謝家女兒，拜金虛榮、勢利眼，滿腦子只想嫁入皇室成為人上人。對雲初假意奉承，純粹想利用她將門嫡女的人脈結識皇子（如三皇子楚浩）。知道謝禾櫻是生母。'},
+ {id:'liu',name:'謝劉氏',g:'f',vi:5,pitch:.8,rate:.88,x:255,y:135,col:'#6b5a7a',hair:'#bbb',hi:'初兒來了。這個家，如今還得靠你撐著。',p:'謝劉氏：謝府老太太，刻薄自私、極重家族顏面與利益，偏心長孫謝世安。只要雲初能幫她擋災、護她周全，就會把掌家權交還雲初。對謝禾櫻的真實身分一無所知，只當她是寄居的孀居小姑。'},
+ {id:'yi',name:'楚翊',g:'m',vi:1,pitch:.8,rate:.9,x:570,y:115,col:'#2d2a3a',hair:'#0a0a0a',hi:'謝夫人今日好氣色。這出戲，本王看了許久了。',p:'楚翊：大晉三皇子、封號康王（原著後期封平西王），手握重兵，暗中追查朝廷貪腐與軍餉案。表面閒散不羈，實則深不可測，暗戀雲初多年。願在雲初重生破局時給予關鍵令牌、暗中救援雲家父兄，並與她達成查案與復仇的雙強同盟；結盟度低時不會輕易暴露自己的底牌與心意。'}
+];
+
+let ctl=CH[0],near=null,stats={威嚴:25,破防:10,氣焰:90,楚翊:20,銀兩:1000},evidence=[],log=[],busy=false,voiceOn=true,sample=null,speaking=null,over=false,greeted={},demoWarned=false;
+const aiCfg={
+  mode: localStorage.getItem('yc_ai_mode') || (EMBED_GEMINI_KEY ? 'gemini' : 'demo'),
+  gemKey: localStorage.getItem('yc_gem_key') || EMBED_GEMINI_KEY || '',
+  gemModel: localStorage.getItem('yc_gem_model') || 'gemini-2.5-flash'
+};
+
+function syncAiUI(){
+  const m=$('aiMode').value;
+  $('gemKeyWrap').style.display = m==='gemini' ? 'flex' : 'none';
+  $('gemModelWrap').style.display = m==='gemini' ? 'flex' : 'none';
+}
+$('aiMode').onchange=syncAiUI;
+$('aiSet').onclick=()=>{
+  $('aiMode').value=aiCfg.mode;
+  $('gemKey').value=aiCfg.gemKey;
+  $('gemModel').value=aiCfg.gemModel;
+  syncAiUI();
+  $('aiModal').hidden=false;
+};
+$('aiClose').onclick=()=>$('aiModal').hidden=true;
+$('aiSave').onclick=()=>{
+  aiCfg.mode=$('aiMode').value;
+  aiCfg.gemKey=$('gemKey').value.trim();
+  aiCfg.gemModel=$('gemModel').value.trim()||'gemini-2.5-flash';
+  localStorage.setItem('yc_ai_mode',aiCfg.mode);
+  localStorage.setItem('yc_gem_key',aiCfg.gemKey);
+  localStorage.setItem('yc_gem_model',aiCfg.gemModel);
+  $('aiModal').hidden=true;
+  add('','已切換為：'+(aiCfg.mode==='gemini'?'Google Gemini（'+aiCfg.gemModel+'）':aiCfg.mode==='claude'?'Claude 內建模式':'示範模式（預設劇本）'),1);
+};
+
+const keys={};
+addEventListener('keydown',e=>{if(document.activeElement===$('inp')||!$('aiModal').hidden)return;keys[e.key.toLowerCase()]=1;if(e.key.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+document.querySelectorAll('#pad button').forEach(b=>{const k=b.dataset.k;
+ const on=e=>{e.preventDefault();keys['pad'+k]=1},off=()=>keys['pad'+k]=0;
+ b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off)});
+function buildSel(){const s=$('sel');s.querySelectorAll('button').forEach(b=>b.remove());
+ CH.forEach(c=>{const b=document.createElement('button');b.textContent=c.name;b.className=c===ctl?'on':'';b.onclick=()=>pickChar(c);s.append(b)})}
+function pickChar(c){ctl=c;buildSel();near=null;for(const k in keys)keys[k]=0;if(document.activeElement===$('inp'))$('inp').blur()}
+cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
+ let b=null,bd=32;CH.forEach(c=>{const d=Math.hypot(c.x-x,c.y-y);if(d<bd){bd=d;b=c}});if(b)pickChar(b)});
+function drawChar(c){
+ const mv=c===ctl&&c.mv,bob=mv?Math.sin(c.t*14)*2:0,x=Math.round(c.x),y=Math.round(c.y+bob);
+ g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(x,c.y+18,13,5,0,0,7);g.fill();
+ g.fillStyle=c.col;g.fillRect(x-11,y-6,22,24);
+ g.fillStyle='rgba(255,255,255,.25)';g.fillRect(x-11,y+8,22,3);
+ g.fillStyle='#f3d3b5';g.beginPath();g.arc(x,y-14,10,0,7);g.fill();
+ g.fillStyle=c.hair;g.beginPath();g.arc(x,y-17,10.5,Math.PI,0);g.fill();g.fillRect(x-10,y-17,3,10);g.fillRect(x+7,y-17,3,10);
+ if(c.id==='yun'){g.fillStyle='#e6b84a';g.fillRect(x+3,y-27,4,6);g.fillRect(x-8,y-26,5,3)}
+ if(c.g==='m'){g.fillStyle=c.hair;g.fillRect(x-8,y-28,16,5)}
+ g.fillStyle='#222';g.fillRect(x-5,y-14,2,3);g.fillRect(x+3,y-14,2,3);
+ g.font='12px sans-serif';g.textAlign='center';g.fillStyle='#fff';g.strokeStyle='rgba(0,0,0,.7)';g.lineWidth=3;
+ const n=c===ctl?c.name+'（你）':c.name;g.strokeText(n,x,y+34);g.fillText(n,x,y+34);
+ if(c===ctl){g.fillStyle='#ffd35c';g.beginPath();g.moveTo(x-5,y-44);g.lineTo(x+5,y-44);g.lineTo(x,y-37);g.fill()}
+ if(speaking===c.id){g.fillStyle='#fff';g.fillRect(x+8,y-42,26,16);g.fillStyle='#222';g.fillText('♪…',x+21,y-30)}
+}
+function drawBg(){
+ g.fillStyle='#8a6f55';g.fillRect(0,0,W,H);
+ for(let i=0;i<W;i+=40)for(let j=0;j<H;j+=40){g.fillStyle=((i+j)/40)%2?'#9a7e62':'#917659';g.fillRect(i,j,40,40)}
+ g.fillStyle='#6d8a58';g.fillRect(0,0,W,50);
+ g.fillStyle='#7a2a25';g.fillRect(0,50,W,16);
+ g.fillStyle='#c9a64a';for(let i=20;i<W;i+=80)g.fillRect(i,54,6,8);
+ for(const x of [20,300,620]){g.fillStyle='#7a2a25';g.fillRect(x-8,66,16,40)}
+ g.fillStyle='#b8453a';g.fillRect(250,66,140,6);
+ g.fillStyle='#4a3a30';g.fillRect(280,320,80,20);g.fillStyle='#c9a64a';g.fillRect(280,320,80,3);
+}
+let last=performance.now();
+function loop(now){
+ const dt=Math.min(.05,(now-last)/1e3);last=now;
+ const dx=(keys.d||keys.arrowright||keys.padright?1:0)-(keys.a||keys.arrowleft||keys.padleft?1:0);
+ const dy=(keys.s||keys.arrowdown||keys.paddown?1:0)-(keys.w||keys.arrowup||keys.padup?1:0);
+ CH.forEach(c=>c.t=(c.t||0)+(c===ctl?dt:0));
+ ctl.mv=!!(dx||dy);
+ if(ctl.mv){const l=Math.hypot(dx,dy);ctl.x=Math.max(20,Math.min(W-20,ctl.x+dx/l*130*dt));ctl.y=Math.max(110,Math.min(H-40,ctl.y+dy/l*130*dt))}
+ let best=null,bd=75;
+ CH.forEach(n=>{if(n===ctl)return;const d=Math.hypot(n.x-ctl.x,n.y-ctl.y);if(d<bd){bd=d;best=n}});
+ if(best!==near){near=best;onNear()}
+ drawBg();
+ [...CH].sort((a,b)=>a.y-b.y).forEach(drawChar);
+ if(near){g.strokeStyle='#ffd35c';g.lineWidth=2;g.beginPath();g.arc(near.x,near.y+18,22,0,7);g.stroke()}
+ requestAnimationFrame(loop);
+}
+function onNear(){
+ $('whoName').textContent=near?`你是「${ctl.name}」，正在和「${near.name}」說話`:`你是「${ctl.name}」，走近另一個人才能說話`;
+ $('inp').disabled=$('send').disabled=!near||busy||over;
+ if(near&&ctl.id==='yun'&&near.hi&&!greeted[near.id]){greeted[near.id]=1;add(near.name,near.hi);say(near,near.hi,1)}
+}
+function add(who,text,sys){
+ const d=document.createElement('div');d.className='m'+(who==='me'?' me':'')+(sys?' sys':'');
+ if(!sys&&who!=='me'){const s=document.createElement('small');s.textContent=who;d.append(s)}
+ const b=document.createElement('div');b.textContent=text;d.append(b);$('msgs').append(d);$('msgs').scrollTop=1e9;
+}
+let voices=[];function loadV(){voices=speechSynthesis.getVoices()}
+if('speechSynthesis' in window){loadV();speechSynthesis.onvoiceschanged=loadV}
+const isMale=v=>/(?<!fe)male|zhiwei|kangkang|yunxi|yunjian|yunyang|danny|bruce|男/i.test(v.name);
+const bad=v=>/HK|yue|Cantonese|粵|廣東|广东/i.test(v.lang+' '+v.name);
+function mandarin(){
+ const z=voices.filter(v=>/^(zh|cmn)/i.test(v.lang)&&!bad(v));
+ const tw=z.filter(v=>/TW/i.test(v.lang));
+ return tw.length?tw.concat(z.filter(v=>!tw.includes(v))):z;
+}
+function pickVoice(c){
+ const z=mandarin(),m=z.filter(isMale),f=z.filter(v=>!isMale(v));
+ let pool,real=false;
+ if(c.g==='m'){if(m.length){pool=m;real=true}else pool=f.length?f:z}else pool=f.length?f:z;
+ return {v:pool.length?pool[c.vi%pool.length]:null,real};
+}
+function say(c,text,flush){
+ if(!voiceOn||!('speechSynthesis' in window))return;
+ if(flush)speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(text.replace(/[（(][^）)]*[）)]/g,''));
+ const {v,real}=pickVoice(c);
+ u.lang=v?v.lang:'zh-TW';if(v)u.voice=v;
+ u.pitch=c.kid?c.pitch:c.g==='m'?(real?c.pitch:Math.min(c.pitch,.6)):c.pitch;
+ u.rate=c.rate;
+ u.onstart=()=>speaking=c.id;u.onend=u.onerror=()=>{if(speaking===c.id)speaking=null};
+ speechSynthesis.speak(u);
+}
+function voiceCheck(){
+ if(!('speechSynthesis' in window)){add('','這個瀏覽器不支援語音朗讀',1);return}
+ loadV();speechSynthesis.cancel();
+ const z=mandarin();
+ add('','偵測到 '+z.length+' 個國語語音'+(z.length?'：'+z.map(v=>v.name+'（'+v.lang+'）').join('、'):'。這個裝置沒有國語語音，聲音可能變成別種語言；請改用 Chrome 或 Edge，或到系統設定安裝中文（台灣）語音'),1);
+ CH.forEach(c=>{const p=pickVoice(c);add('',c.name+'：'+(p.v?p.v.name+' '+p.v.lang+(c.g==='m'&&!p.real?'（沒有男聲，用低音調代替）':''):'系統預設語音'),1)});
+ if(!voiceOn){add('','語音目前是關閉的，開啟後再按一次才會試聽',1);return}
+ CH.forEach(c=>say(c,'我是'+c.name));
+}
+$('vchk').onclick=voiceCheck;
+$('vtog').onclick=()=>{voiceOn=!voiceOn;$('vtog').textContent=voiceOn?'🔊 語音開':'🔇 語音關';if(!voiceOn&&'speechSynthesis' in window)speechSynthesis.cancel()};
+const clamp=n=>Math.max(0,Math.min(100,Number(n)||0));
+function hud(){$('hud').textContent='';[['威嚴',stats.威嚴],['破防',stats.破防],['氣焰',stats.氣焰],['楚翊',stats.楚翊],['庫銀',stats.銀兩+'兩']].forEach(([k,v])=>{const s=document.createElement('span');s.textContent=k+' '+v;$('hud').append(s)})}
+
+const RULES=`你正在扮演古風宅鬥復仇遊戲《天崩開局：王妃整頓賤人者》裡的一個角色，與另一個角色即時對話。玩家可以操控府中任何一個角色（雲初、謝禾櫻、謝景玉、謝世安、謝世惟、謝娉、謝劉氏、聽霜、聽雨、楚翊）去對另一個角色說話，所以對話雙方可能是任何兩人，你要依雙方的身分與關係回應（例如聽霜對雲初恭敬、謝景玉對謝禾櫻溫柔、楚翊對雲初含笑）。
+【劇情真相與人物關係】時間為雲初第四次重生後、雲家尚未出事的數月前。前世：雲初傾盡嫁妝扶持謝景玉、撫養三名「收養的繼子女」；除夕夜雲家被誣通敵滿門覆滅，謝景玉聯手次子謝世惟、女兒謝娉把雲初活埋，聽霜護主慘死。雲初歷經四次死亡循環才重生到現在，只有她記得前世。最大祕密：府裡喊雲初「嫂嫂」的「小姑子」謝禾櫻其實是謝景玉的結髮前妻何令瀅（罪臣何家後人），謝世安、謝世惟、謝娉三個孩子全是兩人親生；景玉為攀附雲家另娶雲初，把前妻偽裝成妹妹。陣營：雲初、聽霜、楚翊為友軍；謝景玉、謝禾櫻、謝世惟、謝娉為敵；謝世安可拉攏；謝劉氏見利轉向（偏心世安，雲初護駕她就交還掌家權）；聽雨表面忠心實為隱藏內鬼，想爬床當姨娘。楚翊與雲初可成為查案與復仇的雙強同盟。
+【可編入的事件線】可依對話自然帶入，不必按順序：謝世惟騎射摔斷腿暴怒砸傷祖母、雲初護駕拿回掌家權並清查嫁妝鋪子；謝娉求雲初帶她赴長公主賞花宴，雲初可將計就計遞出雲家冤案血書、與楚翊聯手；老太太壽宴引蛇出洞，謝禾櫻想用迷藥毀雲初清白，聽霜埋伏反轉；聽雨背主勾引謝景玉被謝禾櫻滅口，雲初當眾立威；謝世惟誣陷謝世安科舉舞弊，雲初推波助瀾逼謝景玉棄子，謝家崩盤。
+【知情規則】每個角色只知道自己該知道的事，不要讓角色說出他不可能知道的秘密。前世記憶只有雲初有；前妻身分只有謝景玉、謝禾櫻與三個孩子知道，他們會死守，被戳中時會慌亂、辯解、反咬或棄車保帥；謝劉氏與下人不知情；楚翊只有懷疑、尚無證據，除非雲初表現出色或結盟度高，不會輕易交底；聽雨的野心別人看不出來，除非有人觀察到破綻。雲初若拿出證據（前妻身分、貪腐密信、嫁妝假帳、謝禾櫻假病脈案）或戳破關鍵秘密，相關數值要有較大變動（10–25）。
+只以你扮演的角色口吻說話，保持人設，依對方話語的邏輯彈性反應（被說服、被激怒、耍賴、反擊、洩露線索、結盟或背叛都可以），可主動丟出新事件或新線索，不要一味順從。
+回覆規則：1 到 3 句、不超過 60 字、純口語對白，不要動作描寫、不要括號、不要旁白，因為會被語音唸出。
+同時依這段對話對全局的影響更新數值（0–100，銀兩為整數）：威嚴（雲初）、破防（謝景玉被氣到的程度）、氣焰（謝禾櫻白蓮花氣焰）、楚翊（對雲初的結盟度）、銀兩（雲初嫁妝庫銀）。若對話與這些無關，數值可不變。evidence 為雲初目前掌握的把柄（累計保留，沒有新增就原樣回傳）。
+結局A：氣焰0＋破防100＋楚翊≥80。結局B：氣焰0＋威嚴≥95。達成時 ending 填 "A" 或 "B"，否則 null。每次數值通常變動 0–15。
+只輸出 JSON，不要其他文字：{"reply":"對白","stats":{"威嚴":0,"破防":0,"氣焰":0,"楚翊":0,"銀兩":0},"evidence":[],"ending":null}`;
+
+function demoReply(target, speaker, text){
+  if(!demoWarned){demoWarned=true;add('','目前為示範模式（預設劇本回覆），點右上「⚙ AI 設定」填入 Gemini 金鑰可解鎖即時 AI 對話。',1)}
+  const ns={...stats}, ne=[...evidence];
+  let reply='這件事，我心裡自有計較。';
+  if(target.id==='ying'){
+    if(/前妻|何令瀅|身分|孩子|生母/.test(text)){reply='嫂嫂您⋯您在說什麼胡話！我可是景玉的親妹妹，您怎麼能這樣冤枉我！';ns.氣焰=clamp(ns.氣焰-20);ns.威嚴=clamp(ns.威嚴+10);if(!ne.includes('謝禾櫻身分破綻'))ne.push('謝禾櫻身分破綻')}
+    else if(/病|暈|大夫|脈/.test(text)){reply='咳咳⋯我這身子骨弱，哪經得起嫂嫂這般盤問⋯';ns.氣焰=clamp(ns.氣焰-8)}
+    else reply='嫂嫂莫要生氣，都是禾櫻不好，惹嫂嫂心煩了。';
+  }else if(target.id==='jing'){
+    if(/嫁妝|銀兩|帳|鋪子|錢/.test(text)){reply='夫妻本是一體，你的嫁妝自然由府裡統籌，你何必如此計較！';ns.破防=clamp(ns.破防+15);ns.威嚴=clamp(ns.威嚴+8)}
+    else if(/前妻|禾櫻|何令瀅|休/.test(text)){reply='雲初！你休要血口噴人！禾櫻是我的親妹妹，你再鬧就別怪我不念夫妻情分！';ns.破防=clamp(ns.破防+20);ns.氣焰=clamp(ns.氣焰-15)}
+    else reply='你既身為謝家主母，當以大局為重，莫要讓外人看了笑話。';
+  }else if(target.id==='yi'){
+    if(/冤案|血書|雲家|通敵|查|合作/.test(text)){reply='夫人果然是個聰明人。既然如此，本王便與夫人做這筆交易，令牌你收好。';ns.楚翊=clamp(ns.楚翊+20);if(!ne.includes('康王令牌'))ne.push('康王令牌')}
+    else reply='謝夫人這出戲唱得不錯，本王倒是很好奇，你下一步想怎麼走。';
+  }else if(target.id==='shi'){
+    if(/科舉|舞弊|世惟|幫|信/.test(text)){reply='母親待我如親子，世惟若真做出那等糊塗事，兒子定當大義滅親。';ns.威嚴=clamp(ns.威嚴+10)}
+    else reply='母親但凡有需要兒子的地方，儘管開口便是。';
+  }else if(target.id==='wei'){
+    if(/輸|廢物|科舉|騎射|腿/.test(text)){reply='你少在那裡得意！早晚有一天我要讓你在這謝府待不下去！';ns.破防=clamp(ns.破防+10)}
+    else reply='哼，少在我面前擺主母的架子！';
+  }else if(target.id==='shuang'){
+    if(/查|跟蹤|抓|密信|迷藥/.test(text)){reply='主子放心，奴婢這就去辦，保證讓那些賤人插翅難飛！';ns.威嚴=clamp(ns.威嚴+5)}
+    else reply='主子有什麼吩咐，聽霜隨時聽候差遣。';
+  }else if(target.id==='yu'){
+    reply='主子說的是，奴婢一定盡心盡力伺候您⋯⋯';
+  }else if(target.id==='ping'){
+    reply='母親若能帶女兒去賞花宴，女兒一定感激不盡！';
+  }else if(target.id==='liu'){
+    if(/掌家|護|安全|世安/.test(text)){reply='還是你懂事穩重。往後這謝府的掌家權，就交給你來打理吧！';ns.威嚴=clamp(ns.威嚴+15)}
+    else reply='凡事以謝家顏面為重，別給我丟人現眼。';
+  }
+  const ending=(ns.氣焰===0&&ns.破防===100&&ns.楚翊>=80)?'A':(ns.氣焰===0&&ns.威嚴>=95)?'B':null;
+  return {reply,stats:ns,evidence:ne,ending};
+}
+
+async function callGemini(prompt){
+  const key=aiCfg.gemKey.trim();
+  if(!key)throw new Error('NO_KEY');
+  const model=(aiCfg.gemModel||'gemini-2.5-flash').trim();
+  const url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+  const res=await fetch(url,{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      contents:[{parts:[{text:prompt}]}],
+      generationConfig:{responseMimeType:'application/json'}
+    })
+  });
+  if(!res.ok){
+    const errText=await res.text().catch(()=>'');
+    throw new Error(`HTTP ${res.status}: ${errText.slice(0,120)}`);
+  }
+  const data=await res.json();
+  const raw=data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if(!raw)throw new Error('EMPTY_RESPONSE');
+  const clean=raw.replace(/^```(?:json)?\s*|\s*```$/g,'').trim();
+  return JSON.parse(clean);
+}
+
+async function sendMsg(){
+ const t=$('inp').value.trim();if(!t||!near||busy||over)return;
+ const n=near,s0=ctl;$('inp').value='';
+ const mine=document.createElement('div');mine.className='m me';const mb=document.createElement('div');mb.textContent=t;mine.append(mb);
+ const lab=document.createElement('small');lab.textContent=s0.name;mine.prepend(lab);$('msgs').append(mine);$('msgs').scrollTop=1e9;
+ say(s0,t,1);log.push(s0.name+'對'+n.name+'說：'+t);
+ busy=true;$('inp').disabled=$('send').disabled=true;
+ const wait=document.createElement('div');wait.className='m sys';const wd=document.createElement('div');wd.textContent=n.name+' 正在輸入⋯';wait.append(wd);$('msgs').append(wait);$('msgs').scrollTop=1e9;
+ const prompt=`${RULES}\n\n【你扮演】${n.p}\n【對方】${s0.p}\n【目前數值】${JSON.stringify(stats)}\n【把柄】${JSON.stringify(evidence)}\n【近期對話】\n${log.slice(-10).join('\n')}\n\n請以${n.name}的身分，回覆${s0.name}剛說的話。`;
+ let r=null;
+ try{
+  if(aiCfg.mode==='gemini'){
+    r=await callGemini(prompt);
+  }else if(aiCfg.mode==='claude'){
+    if(!sample&&typeof claude!=='undefined')sample=await claude.use('sample');
+    if(!sample)throw {code:'none'};
+    r=await sample.json(prompt,{cache:false});
+  }else{
+    r=demoReply(n,s0,t);
+  }
+ }catch(e){
+  const msg=e&&e.message?e.message:(e&&e.code==='none'?'找不到 Claude 內建環境':'連線失敗');
+  add('',`AI 連線暫時失敗（${msg}），這一句先改用預設劇本回覆。`,1);
+  r=demoReply(n,s0,t);
+ }
+ wait.remove();
+ const s=r.stats||{};stats={威嚴:clamp(s.威嚴),破防:clamp(s.破防),氣焰:clamp(s.氣焰),楚翊:clamp(s.楚翊),銀兩:Math.max(0,Math.round(Number(s.銀兩)||0))};
+ if(Array.isArray(r.evidence))evidence=r.evidence.map(String);
+ const reply=String(r.reply||'⋯⋯');add(n.name,reply);log.push(n.name+'：'+reply);say(n,reply);hud();
+ if(r.ending==='A'||r.ending==='B'){over=true;add('',r.ending==='A'?'── 結局A・休夫獨美：和離書甩出，與王爺攜手走上人生巔峰 ──':'── 結局B・執掌中饋：府中上下服服帖帖，你成了絕對主母 ──',1)}
+ busy=false;$('inp').disabled=$('send').disabled=!near||over;if(near&&!over)$('inp').focus();
+}
+$('send').onclick=sendMsg;
+$('inp').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)sendMsg()};
+$('startBtn').onclick=()=>{
+ $('cover').hidden=true;
+ if(aiCfg.mode==='claude'){try{claude.use('sample').then(s=>sample=s).catch(()=>{})}catch(e){}}
+ if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}
+ add('','點畫面上的人或下方名字，就能操控任何角色。讓兩個人走近就能對話，點右上「⚙ AI 設定」可切換示範模式／Gemini／Claude。',1);
+};
+buildSel();hud();onNear();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
